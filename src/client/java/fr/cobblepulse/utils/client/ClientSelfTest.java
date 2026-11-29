@@ -580,8 +580,8 @@ final class ClientSelfTest {
             check("reapparition_au_spawn_defini", Math.abs(mc.player.getX() - spawnX) < 1.5 && Math.abs(mc.player.getZ() - spawnZ) < 1.5 && !mc.player.isInWall(),
                     mc.player.blockPosition().toShortString() + " / " + (int) spawnX + " " + (int) spawnZ);
             shot(mc, "live_63_reapparition_multiworld");
-            // retour au sol dans l'Overworld, immobile : /spawn a un compte a rebours annule si le joueur bouge
-            mc.player.connection.sendCommand("execute in minecraft:overworld run spreadplayers 0 0 0 8 false @s");
+            // retour au spawn de l'Overworld (le joueur est immobile au sol : le compte a rebours va au bout)
+            mc.player.connection.sendCommand("spawn minecraft:overworld");
         });
         for (int k = 0; k < 6; k++) STEPS.add(mc -> {
         });

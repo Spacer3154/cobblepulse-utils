@@ -166,7 +166,7 @@ public final class CobbleUtils implements ModInitializer {
             // premiere connexion : premier spawn (/setfirstspawn), sinon spawn du serveur, dans n'importe quel monde
             if (first) Scheduler.later(5, () -> {
                 fr.cobblepulse.utils.core.Loc dest = fr.cobblepulse.utils.teleport.Worlds.firstSpawn();
-                if (dest != null && !p.hasDisconnected()) Teleports.perform(p, dest, null, null);
+                if (dest != null && !p.hasDisconnected()) Teleports.perform(p, Teleports.free(dest), null, null);
             });
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {

@@ -168,11 +168,29 @@ public final class Teleports {
         if (alive || !Cfg.worlds.respawnAtSpawn) return;
         BlockPos bed = p.getRespawnPosition();
         if (bed != null && p.getRespawnDimension().equals(p.level().dimension()) && p.blockPosition().distSqr(bed) <= 16) return;
-        Loc dest = spawn();
+        Loc dest = free(spawn());
         ServerLevel level = dest.level();
         if (level == null) return;
         // pas de /back ici : il garde le lieu de la mort
         p.teleportTo(level, dest.x, dest.y, dest.z, dest.yaw, dest.pitch);
         p.fallDistance = 0;
+    }
+
+    /**
+     * Point libre pour un joueur : le point lui-meme si les pieds et la tete n'entrent dans aucun bloc, sinon le
+     * premier espace libre au-dessus (bloc pose depuis, terrain regenere...), jusqu'au haut du monde.
+     */
+    public static Loc free(Loc dest) {
+        ServerLevel level = dest.level();
+        if (level == null) return dest;
+        BlockPos feet = BlockPos.containing(dest.x, dest.y, dest.z);
+        level.getChunk(feet.getX() >> 4, feet.getZ() >> 4);
+        for (int y = feet.getY(); y < level.getMaxBuildHeight() - 1; y++) {
+            BlockPos f = new BlockPos(feet.getX(), y, feet.getZ());
+            if (level.getBlockState(f).getCollisionShape(level, f).isEmpty() && level.getBlockState(f.above()).getCollisionShape(level, f.above()).isEmpty()) {
+                return y == feet.getY() ? dest : new Loc(dest.world, dest.x, y, dest.z, dest.yaw, dest.pitch);
+            }
+        }
+        return dest;
     }
 }

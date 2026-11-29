@@ -121,6 +121,7 @@ final class ClientSelfTest {
     }
 
     private static String customWorld = "";
+    private static double spawnX, spawnZ;
 
     static {
         // chaque menu : ouverture puis verification (ecran CobblePulse ; l'Enderchest reste un vrai coffre de stockage)
@@ -565,7 +566,9 @@ final class ClientSelfTest {
         });
         STEPS.add(mc -> {
             check("setspawn_monde_multiworld", MESSAGES.stream().anyMatch(x -> x.contains("Spawn du serveur défini")), String.valueOf(MESSAGES));
-            mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 0.5 100 0.5");
+            spawnX = mc.player.getX();
+            spawnZ = mc.player.getZ();
+            mc.player.connection.sendCommand("execute in minecraft:overworld run spreadplayers 0 0 0 8 false @s");
         });
         STEPS.add(mc -> mc.player.connection.sendCommand("kill @s"));
         for (int k = 0; k < 4; k++) STEPS.add(mc -> {
@@ -573,11 +576,12 @@ final class ClientSelfTest {
         STEPS.add(mc -> {
             check("reapparition_monde_multiworld", ClientSelfTest.customWorld.equals(mc.level.dimension().location().toString()) && mc.player.isAlive(),
                     mc.level.dimension().location() + (mc.screen == null ? "" : " " + screenName(mc)));
-            // au sol, a la surface du monde Multiworld (pas sous terre)
-            check("reapparition_en_surface", mc.level.canSeeSky(mc.player.blockPosition()) && !mc.player.isInWall(), mc.player.blockPosition().toShortString());
+            // au point defini par /setspawn (pas au point d'apparition vanilla)
+            check("reapparition_au_spawn_defini", Math.abs(mc.player.getX() - spawnX) < 1.5 && Math.abs(mc.player.getZ() - spawnZ) < 1.5 && !mc.player.isInWall(),
+                    mc.player.blockPosition().toShortString() + " / " + (int) spawnX + " " + (int) spawnZ);
             shot(mc, "live_63_reapparition_multiworld");
-            // retour au sol dans l'Overworld (spawn de ce monde), sans bouger ensuite : /spawn a un compte a rebours
-            mc.player.connection.sendCommand("spawn minecraft:overworld");
+            // retour au sol dans l'Overworld, immobile : /spawn a un compte a rebours annule si le joueur bouge
+            mc.player.connection.sendCommand("execute in minecraft:overworld run spreadplayers 0 0 0 8 false @s");
         });
         for (int k = 0; k < 6; k++) STEPS.add(mc -> {
         });

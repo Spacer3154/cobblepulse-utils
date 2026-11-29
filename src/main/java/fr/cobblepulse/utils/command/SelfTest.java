@@ -1356,7 +1356,8 @@ public final class SelfTest {
     private static void customWorldSpawnChecks(MinecraftServer s, fr.cobblepulse.utils.core.Loc global) {
         ServerLevel custom = null;
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("multiworld")) {
-            s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "mw create cpmonde NORMAL");
+            // Multiworld n'accepte /mw create que d'un joueur (permission multiworld.create ou op)
+            s.getCommands().performPrefixedCommand(staff.createCommandSourceStack().withPermission(4), "mw create cpmonde NORMAL");
             for (ServerLevel l : s.getAllLevels()) if (Worlds.id(l).contains("cpmonde")) custom = l;
             check("multiworld_monde_cree", custom != null, null);
         } else info("Multiworld absent : dimension du datapack de test");
@@ -1746,7 +1747,8 @@ public final class SelfTest {
                         main + " → " + sp.world + " / " + (fs == null ? "-" : fs.world));
                 // retour a l'Overworld pour la suite (test client)
                 Worlds.makeMain("minecraft:overworld");
-                Cfg.warps.spawn = new fr.cobblepulse.utils.core.Loc("minecraft:overworld", 0.5, 100, 0.5, 0, 0);
+                // etat d'avant le test : pas de spawn enregistre (le joueur du test client arrive au spawn vanilla)
+                Cfg.warps.spawn = null;
                 Cfg.warps.firstSpawn = null;
                 Cfg.save("warps.json", Cfg.warps);
             } else info("spawn du serveur dans l'Overworld au redemarrage : pas de monde personnalise teste");

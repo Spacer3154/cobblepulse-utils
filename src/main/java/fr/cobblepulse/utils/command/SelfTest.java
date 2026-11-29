@@ -1369,6 +1369,10 @@ public final class SelfTest {
         String id = Worlds.id(custom);
         info("monde personnalise : " + id);
         fr.cobblepulse.utils.core.Loc cs = Worlds.spawnOf(custom);
+        // spawn calcule d'un monde neuf : au sol ou a la surface, jamais sous terre
+        net.minecraft.core.BlockPos csp = net.minecraft.core.BlockPos.containing(cs.x, cs.y, cs.z);
+        check("spawn_calcule_monde_multiworld_en_surface", custom.canSeeSky(csp) && custom.getBlockState(csp).getCollisionShape(custom, csp).isEmpty(),
+                cs.coords());
         staff.teleportTo(custom, cs.x, cs.y, cs.z, 0, 0);
         Worlds.setSpawn(staff);
         fr.cobblepulse.utils.core.Loc now = Teleports.spawn();

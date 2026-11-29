@@ -573,10 +573,18 @@ final class ClientSelfTest {
         STEPS.add(mc -> {
             check("reapparition_monde_multiworld", ClientSelfTest.customWorld.equals(mc.level.dimension().location().toString()) && mc.player.isAlive(),
                     mc.level.dimension().location() + (mc.screen == null ? "" : " " + screenName(mc)));
+            // au sol, a la surface du monde Multiworld (pas sous terre)
+            check("reapparition_en_surface", mc.level.canSeeSky(mc.player.blockPosition()) && !mc.player.isInWall(), mc.player.blockPosition().toShortString());
             shot(mc, "live_63_reapparition_multiworld");
-            mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 0.5 100 0.5");
+            // retour au sol dans l'Overworld (spawn de ce monde), sans bouger ensuite : /spawn a un compte a rebours
+            mc.player.connection.sendCommand("spawn minecraft:overworld");
         });
-        STEPS.add(mc -> mc.player.connection.sendCommand("spawn"));
+        for (int k = 0; k < 6; k++) STEPS.add(mc -> {
+        });
+        STEPS.add(mc -> {
+            check("retour_overworld", mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, mc.level.dimension().location().toString());
+            mc.player.connection.sendCommand("spawn");
+        });
         for (int k = 0; k < 6; k++) STEPS.add(mc -> {
         });
         STEPS.add(mc -> {

@@ -171,17 +171,23 @@ public final class Worlds {
             BlockPos top = Rtp.safeColumn(level, sp.getX(), sp.getZ());
             if (top != null) return new Loc(id, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 0f, 0f);
         }
-        for (int r = 0; r <= 32; r += 4) {
-            for (int a = 0; a < 8; a++) {
-                int x = sp.getX() + (int) Math.round(Math.cos(a * Math.PI / 4) * r);
-                int z = sp.getZ() + (int) Math.round(Math.sin(a * Math.PI / 4) * r);
+        // sol sur autour du point d'apparition (jusqu'a 96 blocs : un monde neuf peut commencer en pleine mer)
+        for (int r = 0; r <= 96; r += r < 32 ? 4 : 8) {
+            int steps = r < 32 ? 8 : 16;
+            for (int a = 0; a < steps; a++) {
+                int x = sp.getX() + (int) Math.round(Math.cos(a * 2 * Math.PI / steps) * r);
+                int z = sp.getZ() + (int) Math.round(Math.sin(a * 2 * Math.PI / steps) * r);
                 level.getChunk(x >> 4, z >> 4);
                 BlockPos feet = Rtp.safeColumn(level, x, z);
                 if (feet != null) return new Loc(id, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0f, 0f);
                 if (r == 0) break;
             }
         }
-        return new Loc(id, sp.getX() + 0.5, sp.getY(), sp.getZ() + 0.5, 0f, 0f);
+        // a defaut : a la surface (eau comprise), jamais sous terre ; le point d'apparition d'un monde cree par un
+        // mod (Multiworld...) peut valoir y = 0
+        level.getChunk(sp.getX() >> 4, sp.getZ() >> 4);
+        int y = level.dimensionType().hasCeiling() ? sp.getY() : level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp.getX(), sp.getZ());
+        return new Loc(id, sp.getX() + 0.5, y, sp.getZ() + 0.5, 0f, 0f);
     }
 
     /** /setspawn : spawn du monde courant ; dans le monde principal, c'est aussi le spawn global. */

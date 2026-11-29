@@ -17,7 +17,7 @@ def get(url):
 
 lines = []
 SLUGS = ["cobblemon", "fabric-api", "fabric-language-kotlin", "luckperms", "cobbledollars", "impactor",
-         "cobblemon-mega-showdown", "architectury-api", "placeholder-api"]
+         "cobblemon-mega-showdown", "architectury-api", "placeholder-api", "multiworld"]
 modrinth = {}
 for slug in SLUGS:
     try:
@@ -30,7 +30,8 @@ for slug in SLUGS:
 
 # Dependances requises (non listees) des mods optionnels
 extra = {}
-for slug in ("cobbledollars", "impactor", "cobblemon-mega-showdown"):
+DEPS = {}
+for slug in ("cobbledollars", "impactor", "cobblemon-mega-showdown", "multiworld"):
     for v in (modrinth.get(slug) or [])[:1]:
         for d in v.get("dependencies", []):
             if d.get("dependency_type") != "required" or not d.get("project_id"):
@@ -38,6 +39,7 @@ for slug in ("cobbledollars", "impactor", "cobblemon-mega-showdown"):
             try:
                 proj = json.loads(get(f"https://api.modrinth.com/v2/project/{d['project_id']}"))
                 s = proj["slug"]
+                DEPS.setdefault(slug, []).append(s)
                 if s in modrinth or s in extra:
                     continue
                 extra[s] = json.loads(get(f"https://api.modrinth.com/v2/project/{s}/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.1%22%5D"))
@@ -45,6 +47,8 @@ for slug in ("cobbledollars", "impactor", "cobblemon-mega-showdown"):
             except Exception as e:
                 lines.append(f"== dep {d} ERR {e}")
 modrinth.update(extra)
+with open(os.path.join(OUT, "deps.json"), "w") as fh:
+    json.dump(DEPS, fh)
 
 with open(os.path.join(OUT, "modrinth.json"), "w") as fh:
     json.dump({k: [{"version_number": v["version_number"], "id": v["id"], "files": v["files"],

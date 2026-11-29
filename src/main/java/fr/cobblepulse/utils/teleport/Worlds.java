@@ -185,18 +185,71 @@ public final class Worlds {
     }
 
     /** /setspawn : spawn du monde courant ; dans le monde principal, c'est aussi le spawn global. */
+    /**
+     * /setspawn : spawn du serveur ici, dans n'importe quel monde (vanilla, dimension de mod, monde Multiworld).
+     * Le monde devient le monde principal : /spawn, premiere connexion et reapparition sans lit y menent.
+     */
     public static void setSpawn(ServerPlayer p) {
         String id = id(p.serverLevel());
         Loc here = Loc.of(p);
         WorldsConfig.World w = Cfg.worlds.worlds.computeIfAbsent(id, Worlds::defaults);
         w.spawn = here;
+        String before = Cfg.worlds.mainWorld;
+        Cfg.worlds.mainWorld = id;
         Cfg.save("worlds.json", Cfg.worlds);
-        if (isMain(id)) {
-            Cfg.warps.spawn = here.copy();
-            Cfg.save("warps.json", Cfg.warps);
-            p.serverLevel().setDefaultSpawnPos(p.blockPosition(), p.getYRot());
-        }
+        setGlobalSpawn(here);
+        if (p.serverLevel().dimension() == Level.OVERWORLD) p.serverLevel().setDefaultSpawnPos(p.blockPosition(), p.getYRot());
+        Msg.send(p, "worlds.spawn_set_global", "world", plainName(id), "coords", here.coords());
+        if (!before.equals(id)) Msg.send(p, "worlds.spawn_main_changed", "old", plainName(before), "world", plainName(id));
+    }
+
+    /** /setspawn monde : spawn de ce monde seulement (/spawn <monde>, menu Mondes), sans toucher au spawn du serveur. */
+    public static void setWorldSpawn(ServerPlayer p) {
+        String id = id(p.serverLevel());
+        Loc here = Loc.of(p);
+        WorldsConfig.World w = Cfg.worlds.worlds.computeIfAbsent(id, Worlds::defaults);
+        w.spawn = here;
+        Cfg.save("worlds.json", Cfg.worlds);
+        if (isMain(id)) setGlobalSpawn(here);
         Msg.send(p, "worlds.spawn_set", "world", plainName(id), "coords", here.coords());
+    }
+
+    /** /setfirstspawn : premiere apparition des nouveaux joueurs ici, dans n'importe quel monde. */
+    public static void setFirstSpawn(ServerPlayer p) {
+        Loc here = Loc.of(p);
+        Cfg.warps.firstSpawn = here;
+        Cfg.save("warps.json", Cfg.warps);
+        Msg.send(p, "worlds.first_spawn_set", "world", plainName(here.world), "coords", here.coords());
+    }
+
+    /** /setfirstspawn retirer : les nouveaux joueurs arrivent au spawn du serveur. */
+    public static void clearFirstSpawn(ServerPlayer p) {
+        Cfg.warps.firstSpawn = null;
+        Cfg.save("warps.json", Cfg.warps);
+        Msg.send(p, "worlds.first_spawn_cleared");
+    }
+
+    /** Destination d'un nouveau joueur, ou null s'il doit rester ou le jeu le place. */
+    public static Loc firstSpawn() {
+        Loc f = Cfg.warps.firstSpawn;
+        if (f != null && f.level() != null) return f;
+        if (Cfg.warps.spawn != null || !isMain("minecraft:overworld")) return Teleports.spawn();
+        return null;
+    }
+
+    private static void setGlobalSpawn(Loc here) {
+        Cfg.warps.spawn = here.copy();
+        Cfg.save("warps.json", Cfg.warps);
+    }
+
+    /** Le monde devient le monde principal ; le spawn du serveur passe a son spawn (defini ou calcule). */
+    public static boolean makeMain(String id) {
+        ServerLevel l = level(id);
+        if (l == null) return false;
+        Cfg.worlds.mainWorld = id;
+        Cfg.save("worlds.json", Cfg.worlds);
+        setGlobalSpawn(spawnOf(l));
+        return true;
     }
 
     /** Destination de /spawn sans argument. */
@@ -352,7 +405,7 @@ public final class Worlds {
                 Msg.send(pl, "worlds.edit_spawn_wrong_world", "world", plainName(id));
                 return;
             }
-            setSpawn(pl);
+            setWorldSpawn(pl);
             edit(pl, id);
         });
         if (w.spawn != null) g.button(25, ItemBuilder.of(Items.BARRIER).name(Msg.format("worlds.edit_spawn_clear")).build(), pl -> {
@@ -360,8 +413,8 @@ public final class Worlds {
             saveAndEdit(pl, id);
         });
         if (!isMain(id)) g.button(31, ItemBuilder.of(Items.NETHER_STAR).name(Msg.format("worlds.edit_make_main")).lore(Msg.format("worlds.edit_make_main_lore")).build(), pl -> {
-            Cfg.worlds.mainWorld = id;
-            saveAndEdit(pl, id);
+            if (!makeMain(id)) Msg.send(pl, "worlds.unavailable", "world", id);
+            edit(pl, id);
         });
         g.button(36, ItemBuilder.of(Items.OAK_DOOR).name(Msg.format("general.back")).build(), Worlds::editor);
         g.button(40, ItemBuilder.of(Items.ENDER_EYE).name(Msg.format("worlds.edit_visit")).build(), pl -> {

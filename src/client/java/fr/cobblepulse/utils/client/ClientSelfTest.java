@@ -120,6 +120,8 @@ final class ClientSelfTest {
         return mc.screen != null && mc.screen.getTitle().getString().contains(part);
     }
 
+    private static String customWorld = "";
+
     static {
         // chaque menu : ouverture puis verification (ecran CobblePulse ; l'Enderchest reste un vrai coffre de stockage)
         for (int k = 0; k < MENUS.length; k++) {
@@ -544,6 +546,42 @@ final class ClientSelfTest {
             boolean nether = mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.NETHER;
             check("teleportation_nether", nether, mc.level == null ? "-" : mc.level.dimension().location().toString());
             shot(mc, "live_53_nether");
+        });
+        // spawn du serveur dans un monde Multiworld (demande du 29/11) : /setspawn, reapparition apres la mort, /spawn
+        STEPS.add(mc -> {
+            ClientSelfTest.customWorld = mc.player.connection.levels().stream().map(k -> k.location().toString())
+                    .filter(id -> id.contains("cpmonde")).findFirst()
+                    .orElse(mc.player.connection.levels().stream().map(k -> k.location().toString()).filter(id -> id.contains("monde_test")).findFirst().orElse(""));
+            check("monde_multiworld_connu", !ClientSelfTest.customWorld.isEmpty(), String.valueOf(mc.player.connection.levels()));
+            mc.player.connection.sendCommand("gamerule doImmediateRespawn true");
+            if (!ClientSelfTest.customWorld.isEmpty()) mc.player.connection.sendCommand("spawn " + ClientSelfTest.customWorld);
+        });
+        for (int k = 0; k < 6; k++) STEPS.add(mc -> {
+        });
+        STEPS.add(mc -> {
+            check("aller_monde_multiworld", ClientSelfTest.customWorld.equals(mc.level.dimension().location().toString()), mc.level.dimension().location().toString());
+            MESSAGES.clear();
+            mc.player.connection.sendCommand("setspawn");
+        });
+        STEPS.add(mc -> {
+            check("setspawn_monde_multiworld", MESSAGES.stream().anyMatch(x -> x.contains("Spawn du serveur défini")), String.valueOf(MESSAGES));
+            mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 0.5 100 0.5");
+        });
+        STEPS.add(mc -> mc.player.connection.sendCommand("kill @s"));
+        for (int k = 0; k < 4; k++) STEPS.add(mc -> {
+        });
+        STEPS.add(mc -> {
+            check("reapparition_monde_multiworld", ClientSelfTest.customWorld.equals(mc.level.dimension().location().toString()) && mc.player.isAlive(),
+                    mc.level.dimension().location() + (mc.screen == null ? "" : " " + screenName(mc)));
+            shot(mc, "live_63_reapparition_multiworld");
+            mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 0.5 100 0.5");
+        });
+        STEPS.add(mc -> mc.player.connection.sendCommand("spawn"));
+        for (int k = 0; k < 6; k++) STEPS.add(mc -> {
+        });
+        STEPS.add(mc -> {
+            check("commande_spawn_vers_multiworld", ClientSelfTest.customWorld.equals(mc.level.dimension().location().toString()), mc.level.dimension().location().toString());
+            mc.player.connection.sendCommand("gamerule doImmediateRespawn false");
         });
     }
 

@@ -76,7 +76,7 @@ jobs:
         env:
           CPU_MYSQL: '1'
           # Mega Showdown (Mega-Gemmes, modeles Mega) et ses dependances
-          CPU_EXTRA_MODS: 'cobblemon-mega-showdown,architectury-api,accessories,owo-lib'
+          CPU_EXTRA_MODS: 'cobblemon-mega-showdown,architectury-api,accessories,owo-lib,multiworld'
         run: python3 ci/smoke.py out || true
 
       - name: Live test (vrai client connecte au serveur)

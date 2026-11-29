@@ -27,6 +27,11 @@ def make(srv):
         z.writestr("pack.mcmeta", json.dumps({"pack": {"pack_format": 48, "description": "CobblePulse CI Fakemon"}}))
         z.writestr("data/cobblemon/species/custom/verifax.json", json.dumps(sp, indent=2))
         z.writestr("assets/cobblemon/lang/fr_fr.json", json.dumps({"cobblemon.species.verifax.name": "Vérifax"}, ensure_ascii=False))
+        # dimension de test (monde hors monde principal, si le mod Multiworld n'est pas disponible)
+        z.writestr("data/cpu_test/dimension/monde_test.json", json.dumps({"type": "minecraft:overworld", "generator": {
+            "type": "minecraft:flat", "settings": {"biome": "minecraft:plains", "structure_overrides": [], "layers": [
+                {"block": "minecraft:bedrock", "height": 1}, {"block": "minecraft:dirt", "height": 2},
+                {"block": "minecraft:grass_block", "height": 1}]}}}))
         z.writestr("assets/cobblemon/lang/en_us.json", json.dumps({"cobblemon.species.verifax.name": "Verifax"}))
     open(dst, "wb").write(buf.getvalue())
     return "cree (%s)" % names[0]

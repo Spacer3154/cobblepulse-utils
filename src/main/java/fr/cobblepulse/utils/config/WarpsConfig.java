@@ -7,6 +7,8 @@ import java.util.List;
 
 /** utils/warps.json : point d'apparition (/setspawn) et warps publics du staff. */
 public final class WarpsConfig {
+    /** Premiere apparition des nouveaux joueurs (tout monde, Multiworld compris) ; null : spawn du serveur. */
+    public Loc firstSpawn;
     public Loc spawn;
     public List<Warp> warps = new ArrayList<>();
 

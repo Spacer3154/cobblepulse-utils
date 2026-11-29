@@ -152,6 +152,7 @@ public final class CobbleUtils implements ModInitializer {
             fr.cobblepulse.utils.pokemon.SpeciesNames.reload(s);
             for (ServerPlayer p : s.getPlayerList().getPlayers()) sendSpeciesNames(p);
         });
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register(Teleports::onRespawn);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, s) -> {
             ServerPlayer p = handler.getPlayer();
             sendSpeciesNames(p);
@@ -162,8 +163,10 @@ public final class CobbleUtils implements ModInitializer {
             Scheduler.later(40, () -> {
                 if (!p.hasDisconnected()) Mailbox.autoClaimMoney(p, true);
             });
-            if (first && Cfg.warps.spawn != null) Scheduler.later(5, () -> {
-                if (!p.hasDisconnected()) Teleports.perform(p, Cfg.warps.spawn, null, null);
+            // premiere connexion : premier spawn (/setfirstspawn), sinon spawn du serveur, dans n'importe quel monde
+            if (first) Scheduler.later(5, () -> {
+                fr.cobblepulse.utils.core.Loc dest = fr.cobblepulse.utils.teleport.Worlds.firstSpawn();
+                if (dest != null && !p.hasDisconnected()) Teleports.perform(p, dest, null, null);
             });
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {

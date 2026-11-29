@@ -150,8 +150,29 @@ public final class Teleports {
         return true;
     }
 
+    /**
+     * Spawn du serveur : celui de warps.json s'il est dans le monde principal et que ce monde est charge, sinon le spawn
+     * du monde principal (un monde Multiworld peut se charger apres le demarrage : son spawn reste alors enregistre).
+     */
     public static Loc spawn() {
-        if (Cfg.warps.spawn != null && Cfg.warps.spawn.level() != null) return Cfg.warps.spawn;
+        Loc s = Cfg.warps.spawn;
+        if (s != null && s.level() != null && Worlds.isMain(s.world)) return s;
+        ServerLevel main = Worlds.level(Cfg.worlds.mainWorld);
+        if (main != null) return Worlds.spawnOf(main);
+        if (s != null && s.level() != null) return s;
         return Worlds.spawnOf(Worlds.mainLevel());
+    }
+
+    /** Reapparition apres la mort sans lit ni ancre : au spawn du serveur (dans n'importe quel monde). */
+    public static void onRespawn(ServerPlayer oldPlayer, ServerPlayer p, boolean alive) {
+        if (alive || !Cfg.worlds.respawnAtSpawn) return;
+        BlockPos bed = p.getRespawnPosition();
+        if (bed != null && p.getRespawnDimension().equals(p.level().dimension()) && p.blockPosition().distSqr(bed) <= 16) return;
+        Loc dest = spawn();
+        ServerLevel level = dest.level();
+        if (level == null) return;
+        // pas de /back ici : il garde le lieu de la mort
+        p.teleportTo(level, dest.x, dest.y, dest.z, dest.yaw, dest.pitch);
+        p.fallDistance = 0;
     }
 }

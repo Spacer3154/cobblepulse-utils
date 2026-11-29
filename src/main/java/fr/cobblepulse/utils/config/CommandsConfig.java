@@ -82,6 +82,7 @@ public final class CommandsConfig {
         m.put("pay", new Entry(true));
         // 4.5 Staff (noeuds cobblepulse.admin.*)
         m.put("setspawn", new Entry(false));
+        m.put("setfirstspawn", new Entry(false));
         m.put("setwarp", new Entry(false));
         m.put("delwarp", new Entry(false));
         m.put("invsee", new Entry(false));

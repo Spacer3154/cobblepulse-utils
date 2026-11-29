@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
 
 /** Commandes de teleportation (§4.2) et de staff associees (/setspawn, /setwarp, /delwarp, /tphere, /tpall). */
 public final class TeleportCommands {
@@ -60,8 +61,13 @@ public final class TeleportCommands {
                     Worlds.go(p, Worlds.id(DimensionArgument.getDimension(ctx, "monde")));
                     return 1;
                 }))));
-        // spawn du monde courant (et spawn global dans le monde principal)
-        Cmd.admin(d, "setspawn", "setspawn", l -> Cmd.lit(l).executes(ctx -> Cmd.run(ctx, Worlds::setSpawn)));
+        // /setspawn : spawn du serveur ici (tout monde) ; /setspawn monde : spawn de ce monde seulement
+        Cmd.admin(d, "setspawn", "setspawn", l -> Cmd.lit(l).executes(ctx -> Cmd.run(ctx, Worlds::setSpawn))
+                .then(literal("monde").executes(ctx -> Cmd.run(ctx, Worlds::setWorldSpawn)))
+                .then(literal("serveur").executes(ctx -> Cmd.run(ctx, Worlds::setSpawn))));
+        // premiere apparition des nouveaux joueurs (tout monde)
+        Cmd.admin(d, "setfirstspawn", "setspawn", l -> Cmd.lit(l).executes(ctx -> Cmd.run(ctx, Worlds::setFirstSpawn))
+                .then(literal("retirer").executes(ctx -> Cmd.run(ctx, Worlds::clearFirstSpawn))));
 
         // Warps
         Cmd.player(d, "warp", l -> Cmd.lit(l).executes(ctx -> Cmd.run(ctx, WarpMenus::open))

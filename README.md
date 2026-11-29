@@ -121,7 +121,13 @@ des dimensions vanilla, de celles des mods et des mondes créés à chaud par un
 - `/rtp` autorisé ou non, avec son propre rayon et son propre centre ;
 - arrivées par `/tpa` autorisées ou non ;
 - Boss naturels et alertes de spawns rares activés ou non ;
-- point d'apparition propre : `/setspawn` dans ce monde (dans le monde principal, c'est aussi le spawn global).
+- point d'apparition propre : `/setspawn monde` dans ce monde.
+
+**Spawn du serveur** : `/setspawn` le place là où l'on se trouve, dans n'importe quel monde (vanilla, dimension de mod,
+monde créé par Multiworld) ; ce monde devient le monde principal. `/spawn`, la première connexion et la réapparition
+après la mort sans lit ni ancre y mènent (`worlds.json` → `respawn_at_spawn: false` pour laisser la réapparition
+vanilla). **Premier spawn** : `/setfirstspawn` fixe, dans n'importe quel monde, l'arrivée des nouveaux joueurs
+(`/setfirstspawn retirer` : ils arrivent au spawn du serveur). Nœud `cobblepulse.admin.setspawn` pour les deux.
 
 `/spawn` mène au monde principal, ou au spawn du monde actuel si l'option est activée. `/spawn <monde>` et
 `/mondes <monde>` mènent au spawn d'un monde, calculé s'il n'est pas défini (plate-forme de l'End, sol sûr dans le

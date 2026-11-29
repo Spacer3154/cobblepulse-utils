@@ -16,6 +16,8 @@ public final class WorldsConfig {
     public String mainWorld = "minecraft:overworld";
     /** true : /spawn renvoie au spawn du monde ou se trouve le joueur (s'il est defini), sinon au spawn principal. */
     public boolean spawnInCurrentWorld = false;
+    /** Reapparition sans lit ni ancre au spawn du serveur, meme s'il est dans un autre monde (Multiworld...). */
+    public boolean respawnAtSpawn = true;
     public Map<String, World> worlds = new LinkedHashMap<>();
 
     public static final class World {

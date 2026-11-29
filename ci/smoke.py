@@ -26,8 +26,15 @@ os.makedirs(os.path.join(SRV, "mods"), exist_ok=True)
 modrinth = json.load(open(os.path.join(DISC, "modrinth.json")))
 wanted = {"fabric-api": None, "fabric-language-kotlin": None, "luckperms": None, "cobblemon": "1.8.4", "cobbledollars": None}
 if os.environ.get("CPU_EXTRA_MODS"):
+    try:
+        deps = json.load(open(os.path.join(DISC, "deps.json")))
+    except Exception:
+        deps = {}
     for s in os.environ["CPU_EXTRA_MODS"].split(","):
         wanted[s] = None
+        # dependances requises decouvertes (Multiworld...)
+        for d in deps.get(s, []):
+            wanted.setdefault(d, None)
 for slug, ver in wanted.items():
     pick = None
     for v in modrinth.get(slug) or []:

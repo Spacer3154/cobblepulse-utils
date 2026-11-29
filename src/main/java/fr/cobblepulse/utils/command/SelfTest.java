@@ -1044,11 +1044,12 @@ public final class SelfTest {
         wn.homes = oldHomes;
         PlayerStore.get(staff).homes.remove("enfer");
         check("mondes_homes_par_monde", denied && allowed, staff.level().dimension().location() + " " + PlayerStore.get(staff).homes.keySet());
-        // spawn par monde : /setspawn dans le Nether ne touche pas au spawn global
+        // spawn par monde : /setspawn monde dans le Nether ne touche pas au spawn du serveur
         fr.cobblepulse.utils.core.Loc global = Teleports.spawn().copy();
         staff.teleportTo(nether, ns.x, ns.y, ns.z, 0, 0);
-        Worlds.setSpawn(staff);
+        Worlds.setWorldSpawn(staff);
         check("mondes_setspawn_par_monde", wn.spawn != null && "minecraft:the_nether".equals(wn.spawn.world) && Teleports.spawn().world.equals(global.world), null);
+        customWorldSpawnChecks(s, global);
         // acces reserve
         wn.restricted = true;
         wn.listed = true;
@@ -1346,6 +1347,57 @@ public final class SelfTest {
         }
         check("mega_gemme_autre_mod_wiki", wiki, null);
     }
+
+    /**
+     * Spawn du serveur et premier spawn dans un monde autre que le principal (demande du 29/11) : monde cree par le
+     * mod Multiworld (/mw create), sinon dimension du datapack de test. Le spawn reste dans ce monde pour le
+     * redemarrage (verifie par persisted), puis revient dans l'Overworld.
+     */
+    private static void customWorldSpawnChecks(MinecraftServer s, fr.cobblepulse.utils.core.Loc global) {
+        ServerLevel custom = null;
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("multiworld")) {
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "mw create cpmonde NORMAL");
+            for (ServerLevel l : s.getAllLevels()) if (Worlds.id(l).contains("cpmonde")) custom = l;
+            check("multiworld_monde_cree", custom != null, null);
+        } else info("Multiworld absent : dimension du datapack de test");
+        if (custom == null) custom = Worlds.level("cpu_test:monde_test");
+        if (custom == null) {
+            info("aucun monde personnalise : spawn hors monde principal non teste");
+            return;
+        }
+        String id = Worlds.id(custom);
+        info("monde personnalise : " + id);
+        fr.cobblepulse.utils.core.Loc cs = Worlds.spawnOf(custom);
+        staff.teleportTo(custom, cs.x, cs.y, cs.z, 0, 0);
+        Worlds.setSpawn(staff);
+        fr.cobblepulse.utils.core.Loc now = Teleports.spawn();
+        check("spawn_serveur_monde_multiworld", id.equals(now.world) && now.level() == custom && Worlds.isMain(id) && id.equals(Cfg.warps.spawn.world),
+                now.world + " principal=" + Cfg.worlds.mainWorld);
+        check("spawn_commande_vers_multiworld", id.equals(Worlds.spawnFor(b).world), Worlds.spawnFor(b).world);
+        // reapparition sans lit : au spawn du serveur, dans le monde Multiworld
+        b.teleportTo(s.overworld(), 0.5, 100, 0.5, 0, 0);
+        b.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0, false, false);
+        Teleports.onRespawn(b, b, false);
+        check("reapparition_spawn_multiworld", b.level() == custom && Math.abs(b.getX() - now.x) < 1 && Math.abs(b.getZ() - now.z) < 1,
+                Worlds.id(b.serverLevel()) + " " + (int) b.getX() + " " + (int) b.getZ());
+        // premier spawn des nouveaux joueurs, dans un autre monde (Nether) ; retire : spawn du serveur
+        ServerLevel nether = s.getLevel(net.minecraft.world.level.Level.NETHER);
+        fr.cobblepulse.utils.core.Loc ns = Worlds.spawnOf(nether);
+        staff.teleportTo(nether, ns.x + 2, ns.y, ns.z, 0, 0);
+        Worlds.setFirstSpawn(staff);
+        boolean first = "minecraft:the_nether".equals(Worlds.firstSpawn().world);
+        Worlds.clearFirstSpawn(staff);
+        boolean fallback = id.equals(Worlds.firstSpawn().world);
+        staff.teleportTo(custom, cs.x + 3, cs.y, cs.z, 0, 0);
+        Worlds.setFirstSpawn(staff);
+        check("premier_spawn_tout_monde", first && fallback && id.equals(Worlds.firstSpawn().world), first + " " + fallback);
+        // le spawn de chaque monde reste separe
+        check("spawn_monde_inchange", "minecraft:the_nether".equals(Cfg.worlds.worlds.get("minecraft:the_nether").spawn.world), null);
+        CUSTOM_WORLD = id;
+    }
+
+    /** Monde personnalise utilise par customWorldSpawnChecks (verifie apres redemarrage). */
+    private static String CUSTOM_WORLD;
 
     private static void staffTestsPhase() {
         megaStonesChecks();
@@ -1685,6 +1737,19 @@ public final class SelfTest {
             check("persist_historique_spawns", !SpawnAlerts.history("shiny").isEmpty(), SpawnAlerts.history("shiny").size());
             check("persist_temps_de_jeu", da.activeSeconds >= 3600 && da.playtimeClaimed.contains("h1"), da.activeSeconds + " s " + da.playtimeClaimed);
             check("persist_monde_spawn", Cfg.worlds.worlds.get("minecraft:the_nether").spawn != null, null);
+            // spawn du serveur et premier spawn restes dans le monde Multiworld apres redemarrage
+            String main = Cfg.worlds.mainWorld;
+            if (!"minecraft:overworld".equals(main)) {
+                fr.cobblepulse.utils.core.Loc sp = Teleports.spawn();
+                fr.cobblepulse.utils.core.Loc fs = Worlds.firstSpawn();
+                check("persist_spawn_serveur_multiworld", main.equals(sp.world) && sp.level() != null && fs != null && main.equals(fs.world) && fs.level() != null,
+                        main + " → " + sp.world + " / " + (fs == null ? "-" : fs.world));
+                // retour a l'Overworld pour la suite (test client)
+                Worlds.makeMain("minecraft:overworld");
+                Cfg.warps.spawn = new fr.cobblepulse.utils.core.Loc("minecraft:overworld", 0.5, 100, 0.5, 0, 0);
+                Cfg.warps.firstSpawn = null;
+                Cfg.save("warps.json", Cfg.warps);
+            } else info("spawn du serveur dans l'Overworld au redemarrage : pas de monde personnalise teste");
         });
         Scheduler.later(20, () -> {
             String summary = "SELFTEST SUMMARY: " + pass + " pass, " + fail + " fail";

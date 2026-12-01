@@ -25,6 +25,8 @@ public final class GeneralConfig {
     public Chat chat = new Chat();
     public Enderchest enderchest = new Enderchest();
     public Misc misc = new Misc();
+    /** Pokemon sauvages. */
+    public Wild wild = new Wild();
     /** Passerelles du Hub vers les autres mods CobblePulse. */
     public Map<String, Gateway> gateways = new LinkedHashMap<>();
 
@@ -66,6 +68,14 @@ public final class GeneralConfig {
         public int afkPlaytime = 0;
     }
 
+    public static final class Wild {
+        /**
+         * Talent cache a l'apparition naturelle : 1 chance sur N (150 = taux de Pixelmon), 0 = jamais (comportement
+         * de Cobblemon). Le leurre Talent cache de CobblePulse Tools ajoute son propre tirage.
+         */
+        public double hiddenAbilityRate = 150;
+    }
+
     public static final class Gateway {
         public boolean enabled = true;
         /** Identifiant du mod requis (la tuile est masquee s'il est absent). */
@@ -101,6 +111,8 @@ public final class GeneralConfig {
         enderchest.defaultRows = Math.max(1, Math.min(6, enderchest.defaultRows));
         enderchest.defaultPages = Math.max(1, Math.min(5, enderchest.defaultPages));
         if (misc == null) misc = new Misc();
+        if (wild == null) wild = new Wild();
+        if (!(wild.hiddenAbilityRate >= 0) || Double.isInfinite(wild.hiddenAbilityRate)) wild.hiddenAbilityRate = 150;
         misc.trashRows = Math.max(1, Math.min(6, misc.trashRows));
         if (gateways == null) gateways = new LinkedHashMap<>();
         Map<String, Gateway> def = new LinkedHashMap<>();

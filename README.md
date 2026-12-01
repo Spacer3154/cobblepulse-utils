@@ -58,7 +58,7 @@ La touche se change dans Options → Commandes → CobblePulse. Une seconde touc
 ```
 config/cobblepulse/database.json        stockage (format du cahier des charges)
 config/cobblepulse/utils/
-  general.json      économie, téléportation, chat, enderchest, passerelles du Hub
+  general.json      économie, téléportation, chat, enderchest, passerelles du Hub, talent caché des sauvages
   commands.json     activation, alias et accès par défaut de chaque commande
   messages.toml     tous les textes (couleurs &a, &#RRGGBB)
   warps.json        spawn + warps (aussi éditables en jeu)
@@ -112,6 +112,12 @@ Pour que l'interface de Cobblemon elle-même (combat, PC, équipe) affiche ces n
 le même zip doit aussi être chargé côté client, comme pack de ressources du modpack.
 
 ## Modules
+
+**Talent caché des Pokémon sauvages** : Cobblemon ne le donne jamais à l'état sauvage. Ici, chaque apparition naturelle
+(marche, pêche, appâts) a 1 chance sur `general.json` → `wild` → `hidden_ability_rate` d'avoir le talent caché de sa
+forme : 150 par défaut, comme Pixelmon ; 0 désactive. Les espèces des datapacks sont comprises. Un talent imposé par
+l'apparition (`ability=...`) est conservé, et `/pokespawn` ou `/pokegive` ne sont pas concernés. Le leurre Talent caché de
+CobblePulse Tools fait son propre tirage en plus. `/cp reload` applique un nouveau taux.
 
 **Mondes et dimensions** : chaque monde chargé par le serveur est ajouté automatiquement à `worlds.json`. C'est le cas
 des dimensions vanilla, de celles des mods et des mondes créés à chaud par un mod multimonde. Pour chaque monde :

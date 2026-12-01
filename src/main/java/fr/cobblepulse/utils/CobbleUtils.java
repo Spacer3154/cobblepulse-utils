@@ -68,6 +68,7 @@ public final class CobbleUtils implements ModInitializer {
         Net.registerServer();
         SpawnAlerts.init();
         Bosses.init();
+        fr.cobblepulse.utils.pokemon.HiddenAbilities.init();
 
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
             server = s;

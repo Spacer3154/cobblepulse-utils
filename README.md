@@ -18,6 +18,7 @@ SQLite, MySQL et HikariCP sont inclus dans le jar.
 
 Recommandés : **LuckPerms** (grades, quotas, taxes), **CobbleDollars** (économie par défaut) ou **Impactor**.
 Optionnels : CobblePulse (Clans), Battletower, Crates, Battlepass (passerelles du Hub), Mega Showdown (Boss Méga / Primo).
+CobblePulse Tools (1.6.2+) : le leurre Boss multiplie la chance de promotion en Boss des apparitions causées par son porteur (plafond 100 %), et `/repair` ne répare un leurre que si `lures.json` l'autorise (`allow_repair`).
 
 ## Menus
 

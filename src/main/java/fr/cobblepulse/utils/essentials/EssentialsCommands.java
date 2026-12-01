@@ -294,7 +294,9 @@ public final class EssentialsCommands {
         int n = 0;
         if (!all) {
             ItemStack s = p.getMainHandItem();
-            if (s.isDamageableItem() && s.isDamaged()) {
+            int lure = fr.cobblepulse.utils.integration.ToolsBridge.repair(s);
+            if (lure >= 0) n = lure;
+            else if (s.isDamageableItem() && s.isDamaged()) {
                 s.setDamageValue(0);
                 n = 1;
             }
@@ -302,6 +304,12 @@ public final class EssentialsCommands {
             Inventory inv = p.getInventory();
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 ItemStack s = inv.getItem(i);
+                // leurres de CobblePulse Tools : selon allow_repair de lures.json
+                int lure = fr.cobblepulse.utils.integration.ToolsBridge.repair(s);
+                if (lure >= 0) {
+                    n += lure;
+                    continue;
+                }
                 if (s.isDamageableItem() && s.isDamaged()) {
                     s.setDamageValue(0);
                     n++;

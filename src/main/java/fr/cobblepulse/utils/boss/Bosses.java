@@ -94,7 +94,15 @@ public final class Bosses {
     public static void init() {
         CobblemonEvents.POKEMON_ENTITY_SPAWN.subscribe(Priority.HIGH, e -> {
             try {
-                if (!e.isCanceled()) maybePromote(e.getEntity());
+                if (!e.isCanceled()) {
+                    // joueur a l'origine de l'apparition (leurre Boss de CobblePulse Tools)
+                    ServerPlayer cause = null;
+                    try {
+                        if (e.getCause() != null && e.getCause().getEntity() instanceof ServerPlayer sp) cause = sp;
+                    } catch (Throwable ignored) {
+                    }
+                    maybePromote(e.getEntity(), cause);
+                }
             } catch (Throwable t) {
                 CobbleUtils.LOG.warn("[CobblePulse-Utils] Promotion de Boss : {}", t.toString());
             }
@@ -151,13 +159,18 @@ public final class Bosses {
 
     // ------------------------------------------------------------------ promotion
 
-    private static void maybePromote(PokemonEntity entity) {
+    /** Chance de promotion (en %) d'une apparition causee par ce joueur : config x leurre Boss (CobblePulse Tools), max 100. */
+    public static double promotionChance(ServerPlayer cause) {
+        return Math.min(100, Cfg.boss.promotionChance * fr.cobblepulse.utils.integration.ToolsBridge.bossMultiplier(cause));
+    }
+
+    private static void maybePromote(PokemonEntity entity, ServerPlayer cause) {
         BossConfig c = Cfg.boss;
         if (!c.naturalSpawn || c.promotionChance <= 0 || entity == null) return;
         if (entity.level() instanceof ServerLevel sl && !fr.cobblepulse.utils.teleport.Worlds.bosses(sl)) return;
         Pokemon pk = entity.getPokemon();
         if (pk == null || !pk.isWild()) return;
-        if (RND.nextDouble() * 100 >= c.promotionChance) return;
+        if (RND.nextDouble() * 100 >= promotionChance(cause)) return;
         if (!eligible(pk)) return;
         if (activeCount() >= c.maxActive) return;
         // Mega-Boss : seulement pour une espece qui a une Mega-Evolution ou une Primo-Resurgence

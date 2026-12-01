@@ -11,7 +11,8 @@
     "PlayerDisplayNameMixin",
     "ServerPlayerMixin",
     "PokemonLevelCodecMixin",
-    "PokemonPropertiesLevelMixin"
+    "PokemonPropertiesLevelMixin",
+    "PokemonSpawnActionMixin"
   ],
   "client": [],
   "injectors": {

@@ -49,6 +49,7 @@ import fr.cobblepulse.utils.market.Gts;
 import fr.cobblepulse.utils.market.Mailbox;
 import fr.cobblepulse.utils.market.Sts;
 import fr.cobblepulse.utils.market.WonderTrade;
+import fr.cobblepulse.utils.pokemon.HiddenAbilities;
 import fr.cobblepulse.utils.pokemon.PokemonText;
 import fr.cobblepulse.utils.shop.ShopService;
 import fr.cobblepulse.utils.storage.Db;
@@ -595,32 +596,63 @@ public final class SelfTest {
         });
     }
 
-    /** Talent cache des sauvages : taux de general.json (1/150), tirage, espece sans talent cache, taux 0. */
+    /** Talent cache des sauvages : taux de general.json (1/150), tirage, talent impose, taux 0, vraies apparitions. */
     private static void hiddenAbilityChecks(ServerLevel level) {
         double rate = Cfg.general.wild.hiddenAbilityRate;
-        check("talent_cache_taux_defaut", rate == 150 && Math.abs(fr.cobblepulse.utils.pokemon.HiddenAbilities.chance() - 1.0 / 150) < 1e-12,
-                rate + " -> " + fr.cobblepulse.utils.pokemon.HiddenAbilities.chance());
-        PokemonEntity a = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
-        PokemonEntity b = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
-        var hidden = fr.cobblepulse.utils.pokemon.HiddenAbilities.hidden(a.getPokemon());
-        boolean before = hidden != null && a.getPokemon().getAbility().getTemplate() == hidden.getTemplate();
-        boolean hit = fr.cobblepulse.utils.pokemon.HiddenAbilities.maybeGive(a, 0.001);
-        boolean miss = !fr.cobblepulse.utils.pokemon.HiddenAbilities.maybeGive(b, 0.5);
-        check("talent_cache_tirage", hidden != null && !before && hit && miss && a.getPokemon().getAbility().getName().equals(hidden.getTemplate().getName())
-                        && b.getPokemon().getAbility().getTemplate() != hidden.getTemplate(),
-                (hidden == null ? "?" : hidden.getTemplate().getName()) + " : " + a.getPokemon().getAbility().getName() + " / " + b.getPokemon().getAbility().getName());
-        PokemonEntity mew = PokemonProperties.Companion.parse("mew level=5").createEntity(level);
-        check("talent_cache_espece_sans", !fr.cobblepulse.utils.pokemon.HiddenAbilities.maybeGive(mew, 0.0), mew.getPokemon().getAbility().getName());
-        PokemonEntity forced = PokemonProperties.Companion.parse("eevee level=5 ability=runaway").createEntity(level);
-        check("talent_cache_talent_impose_garde", !fr.cobblepulse.utils.pokemon.HiddenAbilities.maybeGive(forced, 0.0),
-                forced.getPokemon().getAbility().getName() + " forced=" + forced.getPokemon().getAbility().getForced());
-        forced.discard();
-        Cfg.general.wild.hiddenAbilityRate = 0;
-        PokemonEntity c = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
-        check("talent_cache_taux_zero", fr.cobblepulse.utils.pokemon.HiddenAbilities.chance() == 0
-                && !fr.cobblepulse.utils.pokemon.HiddenAbilities.maybeGive(c, 0.0), null);
-        Cfg.general.wild.hiddenAbilityRate = rate;
-        for (PokemonEntity e : new PokemonEntity[]{a, b, mew, c}) e.discard();
+        try {
+            check("talent_cache_taux_defaut", rate == 150 && Math.abs(HiddenAbilities.chance() - 1.0 / 150) < 1e-12, rate + " -> " + HiddenAbilities.chance());
+            check("talent_cache_crochet_apparition", HiddenAbilities.hooked(), null);
+            PokemonEntity a = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
+            PokemonEntity b = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
+            var hidden = HiddenAbilities.hidden(a.getPokemon());
+            boolean before = hidden != null && a.getPokemon().getAbility().getTemplate() == hidden.getTemplate();
+            boolean hit = HiddenAbilities.maybeGive(a, 0.001);
+            boolean miss = !HiddenAbilities.maybeGive(b, 0.5);
+            check("talent_cache_tirage", hidden != null && !before && hit && miss && a.getPokemon().getAbility().getName().equals(hidden.getTemplate().getName())
+                            && b.getPokemon().getAbility().getTemplate() != hidden.getTemplate(),
+                    (hidden == null ? "?" : hidden.getTemplate().getName()) + " : " + a.getPokemon().getAbility().getName() + " / " + b.getPokemon().getAbility().getName());
+            PokemonEntity mew = PokemonProperties.Companion.parse("mew level=5").createEntity(level);
+            check("talent_cache_espece_sans", !HiddenAbilities.maybeGive(mew, 0.0), mew.getPokemon().getAbility().getName());
+            PokemonProperties fp = PokemonProperties.Companion.parse("eevee level=5 ability=runaway");
+            PokemonEntity forced = fp.createEntity(level);
+            check("talent_cache_talent_impose_garde", !HiddenAbilities.onSpawnAction(fp, forced, 0.0) && "runaway".equals(forced.getPokemon().getAbility().getName()),
+                    forced.getPokemon().getAbility().getName());
+            PokemonProperties np = PokemonProperties.Companion.parse("eevee level=5");
+            PokemonEntity free = np.createEntity(level);
+            check("talent_cache_apparition_libre", HiddenAbilities.onSpawnAction(np, free, 0.0), free.getPokemon().getAbility().getName());
+            Cfg.general.wild.hiddenAbilityRate = 0;
+            PokemonEntity c = PokemonProperties.Companion.parse("eevee level=5").createEntity(level);
+            check("talent_cache_taux_zero", HiddenAbilities.chance() == 0 && !HiddenAbilities.maybeGive(c, 0.0), null);
+            for (PokemonEntity e : new PokemonEntity[]{a, b, mew, forced, free, c}) e.discard();
+
+            // vraies apparitions naturelles par le spawner du joueur (comme /spawnpokemonfrompool), taux 1/1
+            Cfg.general.wild.hiddenAbilityRate = 1;
+            var spawner = com.cobblemon.mod.common.util.PlayerExtensionsKt.getSpawner(staff);
+            int total = 0, eligible = 0, withHidden = 0;
+            StringBuilder seen = new StringBuilder();
+            for (int attempt = 0; attempt < 8 && eligible < 3; attempt++) {
+                var cause = new com.cobblemon.mod.common.api.spawning.SpawnCause(spawner, staff);
+                for (Object r : spawner.runForArea(spawner.getZoneInput(cause), 12)) {
+                    if (!(r instanceof com.cobblemon.mod.common.api.spawning.detail.EntitySpawnResult er)) continue;
+                    for (net.minecraft.world.entity.Entity e : er.getEntities()) {
+                        if (!(e instanceof PokemonEntity pe)) continue;
+                        total++;
+                        Pokemon p = pe.getPokemon();
+                        var h = HiddenAbilities.hidden(p);
+                        if (h != null) {
+                            eligible++;
+                            boolean ok = p.getAbility().getTemplate() == h.getTemplate();
+                            if (ok) withHidden++;
+                            if (seen.length() < 300) seen.append(p.getSpecies().getName()).append('=').append(p.getAbility().getName()).append(ok ? " " : "(!) ");
+                        }
+                        pe.discard();
+                    }
+                }
+            }
+            check("talent_cache_vraies_apparitions", eligible > 0 && withHidden == eligible, withHidden + "/" + eligible + " (" + total + " apparus) " + seen);
+        } finally {
+            Cfg.general.wild.hiddenAbilityRate = rate;
+        }
     }
 
     private static void bossChecks(ServerLevel level) {
